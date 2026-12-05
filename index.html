@@ -167,6 +167,7 @@ function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.5);for(
 const gh=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.1),new THREE.MeshBasicMaterial({map:faceTex[0],transparent:true,depthWrite:false}));gh.visible=false;gh.life=0;sc.add(gh);
 
 // ---------- UI ----------
+let bk=null,mt='';
 function setS(s){S=s;ui()}
 function ui(){const on=(S==='play'&&touch)||S==='adjust';[$('runb'),$('pausb')].forEach(e=>{e.style.display=on?'block':'none';e.classList.toggle('ed',S==='adjust')})}
 function place(){const a=$('runb'),b=$('pausb'),z=cfg.btn;a.style.left=cfg.pos.spr[0]*100+'%';a.style.top=cfg.pos.spr[1]*100+'%';a.style.width=a.style.height=78*z+'px';a.style.fontSize=13*z+'px';
@@ -174,13 +175,13 @@ function place(){const a=$('runb'),b=$('pausb'),z=cfg.btn;a.style.left=cfg.pos.s
 function apply(){try{localStorage.setItem('bk_cfg',JSON.stringify(cfg))}catch(e){}
  R.setPixelRatio(cfg.q?Math.min(devicePixelRatio,1.5):.6);size();cam.fov=fovC=cfg.fov;cam.updateProjectionMatrix();
  if(mg)mg.gain.value=cfg.vol;if(S!=='play'){amb.intensity=LC.ai*cfg.bright;pl.intensity=LC.pi*cfg.bright}place()}
-function menu(title,desc,items){$('t').textContent=title;$('d').innerHTML=desc;const b=$('btns');b.innerHTML='';
+function menu(title,desc,items,back){mt=title;bk=back||null;$('t').textContent=title;$('d').innerHTML=desc;const b=$('btns');b.innerHTML='';
  items.forEach(([l,f,dis])=>{const e=document.createElement('button');e.textContent=l;if(dis)e.disabled=true;else e.onclick=()=>{audio();f()};b.appendChild(e)});$('ov').style.display='flex';$('ov').scrollTop=0}
 function home(){setS('menu');$('hud').textContent='';$('vig').style.opacity=0;ent.visible=false;gh.visible=false;$('scare').style.display='none';$('bar').style.display='none';ac&&ac.resume();
  menu('THE BACKROOMS','<span style="opacity:.75">Level 0 — endless yellow rooms.<br>Find the EXIT. Do not look away.</span>',[['PLAY — '+LV[prog].n,()=>{cur=prog;start()}],['LEVEL SELECT',levels],['SETTINGS',()=>settings(home)],['HOW TO PLAY',howto]])}
-function levels(){menu('LEVEL SELECT','Escape a level to unlock the next one.',LV.map((L,i)=>[i<=prog?L.n+' · '+L.s:'🔒 '+L.n,()=>{cur=i;start()},i>prog]).concat([['BACK',home]]))}
+function levels(){menu('LEVEL SELECT','Escape a level to unlock the next one.',LV.map((L,i)=>[i<=prog?L.n+' · '+L.s:'🔒 '+L.n,()=>{cur=i;start()},i>prog]).concat([['BACK',home]]),home)}
 function showCard(){const e=$('card');e.innerHTML=LC.n+'<br><small style="font-size:.55em;opacity:.8">'+LC.s+'</small>';e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
-function howto(){menu('HOW TO PLAY','Find the glowing green <b>EXIT</b> door in the maze.<br><br>A figure hunts you. <b>It only moves when you are NOT looking at it.</b> Keep it in sight, or run.<br><br>Sprinting drains stamina. Lights flicker when it is close.<br>Expect things to appear when you least want them to.<br><br>'+(touch?'Left thumb: move · Right thumb: look<br>RUN button: hold to sprint':'WASD: move · Mouse: look · Shift: sprint · Esc/P: pause'),[['BACK',home]])}
+function howto(){menu('HOW TO PLAY','Find the glowing green <b>EXIT</b> door in the maze.<br><br>A figure hunts you. <b>It only moves when you are NOT looking at it.</b> Keep it in sight, or run.<br><br>Sprinting drains stamina. Lights flicker when it is close.<br>Expect things to appear when you least want them to.<br><br>'+(touch?'Left thumb: move · Right thumb: look<br>RUN button: hold to sprint':'WASD: move · Mouse: look · Shift: sprint · Esc/P: pause'),[['BACK',home]],home)}
 function pauseMenu(){menu('PAUSED','',[['RESUME',resume],['SETTINGS',()=>settings(pauseMenu)],['RESTART',start],['MAIN MENU',home]])}
 function pause(){if(S!=='play')return;pauseAt=performance.now();setS('pause');document.exitPointerLock&&document.exitPointerLock();run=false;mv.x=mv.y=0;ac&&ac.suspend();pauseMenu()}
 function resume(){$('ov').style.display='none';setS('play');ac&&ac.resume()}
@@ -189,7 +190,7 @@ function settings(back){const rows=[['Look sensitivity','sens',.3,2,.05],['Volum
  h+='<div class="row"><span>Scare level</span><select id="s_scare"><option value="0">Off</option><option value="1">Normal</option><option value="2">Extreme</option></select></div>'+
  '<div class="row"><span>Graphics</span><select id="s_q"><option value="0">Low (faster)</option><option value="1">High</option></select></div>'+
  '<div class="row"><span>Left-handed layout</span><input type="checkbox" id="s_swap"></div>';
- menu('SETTINGS',h,[['ADJUST BUTTONS',()=>adjust(()=>settings(back))],['BACK',back]]);
+ menu('SETTINGS',h,[['ADJUST BUTTONS',()=>adjust(()=>settings(back))],['BACK',back]],back);
  rows.forEach(([,k])=>$('s_'+k).oninput=e=>{cfg[k]=+e.target.value;apply()});
  $('s_scare').value=cfg.scare;$('s_scare').onchange=e=>{cfg.scare=+e.target.value;apply()};
  $('s_q').value=cfg.q;$('s_q').onchange=e=>{cfg.q=+e.target.value;apply()};
@@ -206,6 +207,18 @@ $('pausb').addEventListener('click',()=>{if(S==='play')pause()});
 addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){if(S==='play')pause();else if(S==='pause'&&performance.now()-pauseAt>350)resume()}});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&S==='play'&&!touch)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+// ---------- phone back button ----------
+function exitApp(){try{if(window.AndroidExit){AndroidExit.exit();return}}catch(e){}
+ try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(A&&A.exitApp){A.exitApp();return}}catch(e){}
+ try{window.close()}catch(e){}}
+function exitAsk(){menu('EXIT GAME?','Do you really want to quit the game?',[['YES, EXIT',exitApp],['NO, STAY',home]],home)}
+window.onAndroidBack=function(){
+ if(S==='play'){pause();return}
+ if(S==='pause'){if(mt==='SETTINGS'&&bk)bk();else resume();return}
+ if(S==='adjust'){$('bdn').click();return}
+ if(S==='dead'||S==='win'){home();return}
+ if(S==='menu'){if(mt==='THE BACKROOMS')exitAsk();else if(bk)bk();else home()}};
 
 // ---------- scares ----------
 function flashFace(){const e=$('scare');e.style.backgroundImage='url('+big[Math.random()*big.length|0]+')';e.style.display='block';screech();flk=.3;setTimeout(()=>e.style.display='none',cfg.scare===2?650:420)}
